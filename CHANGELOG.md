@@ -1,3 +1,14 @@
+# 1.2.0
+
+## Fixed
+- Fixed nearby objects being dropped: boxes are now passed to non-maximum suppression in the format OpenCV expects, for all model types
+- Fixed `run_mac.sh` running on CPU only instead of CoreML
+
+## Changed
+- Updated ONNX Runtime to 1.32 for faster CoreML inference
+- Faster post-processing for YOLO models with multiple outputs
+- ONNX Runtime telemetry is now disabled however the detector is started
+
 # 1.1.0
 
 ## Fixed

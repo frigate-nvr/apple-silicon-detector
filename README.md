@@ -63,7 +63,10 @@ For implementation details, see the [detector README](detector/README.md).
 - The Makefile automatically manages `venv/` and uses `venv/bin/python3` and `venv/bin/pip3` directly
 - If you prefer to activate manually (optional): `source venv/bin/activate`
 - Recreate the environment: `make reinstall` (removes `venv/` and reinstalls)
-- Verify installation: `venv/bin/python3 -c "import onnxruntime; print('ONNX Runtime version:', onnxruntime.__version__)"`
+
+## Telemetry
+
+ONNX Runtime 1.29 and newer ship with telemetry to Microsoft enabled by default. The detector turns it off by setting `ORT_DISABLE_TELEMETRY=1` before ONNX Runtime loads.
 
 ## Advanced Configuration
 

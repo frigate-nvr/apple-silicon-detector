@@ -113,6 +113,9 @@ echo "  (Press Ctrl+C to stop the detector)"
 echo "═══════════════════════════════════════════════════════"
 echo ""
 
+# ONNX Runtime 1.29+ wheels send telemetry to Microsoft unless this is set
+export ORT_DISABLE_TELEMETRY=1
+
 # Run the detector with both console and log output
 "$PY" detector/zmq_onnx_client.py --model AUTO 2>&1 | tee -a "$LOG_FILE"
 
@@ -158,9 +161,9 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.1.0</string>
+    <string>1.2.0</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>LSUIElement</key>

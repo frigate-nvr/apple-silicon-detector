@@ -29,11 +29,14 @@ echo "Upgrading pip and installing requirements..."
 ENDPOINT_DEFAULT="ipc:///tmp/cache/zmq_detector"
 PROVIDERS_DEFAULT="CoreMLExecutionProvider CPUExecutionProvider"
 
+# ONNX Runtime 1.29+ wheels send telemetry to Microsoft unless this is set
+export ORT_DISABLE_TELEMETRY=1
+
 echo "Launching detector with AUTO model..."
 "$PY_BIN" "$PROJECT_DIR/detector/zmq_onnx_client.py" \
   --model AUTO \
   --endpoint "${ENDPOINT:-$ENDPOINT_DEFAULT}" \
-  --providers "${PROVIDERS:-$PROVIDERS_DEFAULT}" \
+  --providers ${=PROVIDERS:-$PROVIDERS_DEFAULT} \
   "$@"
 
 
