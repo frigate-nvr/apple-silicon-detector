@@ -113,6 +113,9 @@ echo "  (Press Ctrl+C to stop the detector)"
 echo "═══════════════════════════════════════════════════════"
 echo ""
 
+# ONNX Runtime 1.29+ wheels send telemetry to Microsoft unless this is set
+export ORT_DISABLE_TELEMETRY=1
+
 # Run the detector with both console and log output
 "$PY" detector/zmq_onnx_client.py --model AUTO 2>&1 | tee -a "$LOG_FILE"
 

@@ -3,6 +3,9 @@ PYTHON := python3.11
 PIP := $(VENV)/bin/pip3
 PY := $(VENV)/bin/python3
 
+# ONNX Runtime 1.29+ wheels send telemetry to Microsoft unless this is set
+export ORT_DISABLE_TELEMETRY := 1
+
 .PHONY: help venv install reinstall clean run
 
 help:

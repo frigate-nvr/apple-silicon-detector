@@ -20,10 +20,18 @@ import logging
 import os
 import time
 
-import numpy as np
-import onnxruntime as ort
-import zmq
-from model_util import post_process_dfine, post_process_rfdetr, post_process_yolo
+# ONNX Runtime 1.29+ wheels send telemetry to Microsoft unless this is set
+# before onnxruntime is imported
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+
+import numpy as np  # noqa: E402
+import onnxruntime as ort  # noqa: E402
+import zmq  # noqa: E402
+from model_util import (  # noqa: E402
+    post_process_dfine,
+    post_process_rfdetr,
+    post_process_yolo,
+)
 
 # Configure logging
 logging.basicConfig(

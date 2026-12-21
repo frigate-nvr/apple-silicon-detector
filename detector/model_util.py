@@ -138,50 +138,64 @@ def __post_process_multipart_yolo(
 
     stride_map = {0: 8, 1: 16, 2: 32}
 
-    all_boxes = []
-    all_scores = []
-    all_class_ids = []
+    box_parts = []
+    score_parts = []
+    class_id_parts = []
 
     for i, output in enumerate(output_list):
         bs, _, ny, nx = output.shape
         stride = stride_map[i]
-        anchor_set = anchors[i]
+        anchor_sizes = np.array(anchors[i], dtype=np.float32)
 
-        num_anchors = len(anchor_set)
-        output = output.reshape(bs, num_anchors, 85, ny, nx)
-        output = output.transpose(0, 1, 3, 4, 2)
-        output = output[0]
+        # (anchor, attribute, y, x) for the first image in the batch
+        output = output.reshape(bs, len(anchor_sizes), 85, ny, nx)[0]
 
-        for a_idx, (anchor_w, anchor_h) in enumerate(anchor_set):
-            for y in range(ny):
-                for x in range(nx):
-                    pred = output[a_idx, y, x]
-                    class_probs = pred[5:]
-                    class_id = np.argmax(class_probs)
-                    class_conf = class_probs[class_id]
-                    conf = class_conf * pred[4]
+        class_probs = output[:, 5:]
+        class_ids = np.argmax(class_probs, axis=1)
+        class_conf = np.take_along_axis(class_probs, class_ids[:, np.newaxis], axis=1)
+        conf = class_conf[:, 0] * output[:, 4]
 
-                    if conf < 0.4:
-                        continue
+        # only decode the cells that pass the confidence threshold, visiting
+        # them in (anchor, y, x) order
+        a_idx, y, x = np.nonzero(~(conf < 0.4))
 
-                    dx = pred[0]
-                    dy = pred[1]
-                    dw = pred[2]
-                    dh = pred[3]
+        if len(a_idx) == 0:
+            continue
 
-                    bx = ((dx * 2.0 - 0.5) + x) * stride
-                    by = ((dy * 2.0 - 0.5) + y) * stride
-                    bw = ((dw * 2.0) ** 2) * anchor_w
-                    bh = ((dh * 2.0) ** 2) * anchor_h
+        dx = output[a_idx, 0, y, x]
+        dy = output[a_idx, 1, y, x]
+        dw = output[a_idx, 2, y, x]
+        dh = output[a_idx, 3, y, x]
 
-                    x1 = max(0, bx - bw / 2)
-                    y1 = max(0, by - bh / 2)
-                    x2 = min(width, bx + bw / 2)
-                    y2 = min(height, by + bh / 2)
+        bx = ((dx * 2.0 - 0.5) + x.astype(np.float32)) * stride
+        by = ((dy * 2.0 - 0.5) + y.astype(np.float32)) * stride
+        bw = ((dw * 2.0) ** 2) * anchor_sizes[a_idx, 0]
+        bh = ((dh * 2.0) ** 2) * anchor_sizes[a_idx, 1]
 
-                    all_boxes.append([x1, y1, x2, y2])
-                    all_scores.append(conf)
-                    all_class_ids.append(class_id)
+        x1 = bx - bw / 2
+        y1 = by - bh / 2
+        x2 = bx + bw / 2
+        y2 = by + bh / 2
+
+        # clip to the input, np.where keeps the same result as max() / min()
+        # for non finite values
+        x1 = np.where(x1 > 0, x1, 0)
+        y1 = np.where(y1 > 0, y1, 0)
+        x2 = np.where(x2 < width, x2, width)
+        y2 = np.where(y2 < height, y2, height)
+
+        box_parts.append(np.stack([x1, y1, x2, y2], axis=-1).astype(np.float32))
+        score_parts.append(conf[a_idx, y, x])
+        class_id_parts.append(class_ids[a_idx, y, x])
+
+    results = np.zeros((20, 6), np.float32)
+
+    if not box_parts:
+        return results
+
+    all_boxes = np.concatenate(box_parts)
+    all_scores = np.concatenate(score_parts)
+    all_class_ids = np.concatenate(class_id_parts)
 
     indices = cv2.dnn.NMSBoxes(
         bboxes=xyxy_to_xywh_for_nms(all_boxes),
@@ -190,21 +204,16 @@ def __post_process_multipart_yolo(
         nms_threshold=0.4,
     )
 
-    results = np.zeros((20, 6), np.float32)
-
     if len(indices) > 0:
-        for i, idx in enumerate(indices.flatten()[:20]):
-            class_id = all_class_ids[idx]
-            conf = all_scores[idx]
-            x1, y1, x2, y2 = all_boxes[idx]
-            results[i] = [
-                class_id,
-                conf,
-                y1 / height,
-                x1 / width,
-                y2 / height,
-                x2 / width,
-            ]
+        keep = np.asarray(indices).flatten()[:20]
+        count = len(keep)
+        boxes = all_boxes[keep]
+        results[:count, 0] = all_class_ids[keep]
+        results[:count, 1] = all_scores[keep]
+        results[:count, 2] = boxes[:, 1] / height
+        results[:count, 3] = boxes[:, 0] / width
+        results[:count, 4] = boxes[:, 3] / height
+        results[:count, 5] = boxes[:, 2] / width
 
     return results
 

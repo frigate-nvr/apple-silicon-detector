@@ -4,7 +4,7 @@ opencv-python-headless == 4.13.0.*
 opencv-contrib-python == 4.13.0.*
 
 # Object Detection
-onnxruntime==1.24.*
+onnxruntime==1.32.*
 
 # Communication
 pyzmq==27.1.*
